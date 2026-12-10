@@ -18,12 +18,22 @@ const drawn = async (on: boolean) => {
   return { onpress, button, star };
 };
 
+// The test stylesheet has no rule for a toggle's pressed fill, so a computed
+// background alone would pass a filled button too. The variant and the
+// missing pressed state say what the person sees.
+const unfilled = async (button: ReturnType<typeof page.getByRole>) => {
+  await expect.element(button).toHaveAttribute('data-variant', 'ghost');
+  await expect.element(button).toHaveAttribute('data-slot', 'button');
+  await expect.element(button).not.toHaveAttribute('data-state', 'on');
+};
+
 describe('the favourite star', () => {
   it('draws an outline star on a button with no fill', async () => {
     const { button, star } = await drawn(false);
 
     await expect.element(button).toHaveAttribute('aria-pressed', 'false');
     expect(getComputedStyle(star).fill).toBe('none');
+    await unfilled(button);
     expect(getComputedStyle(button.element()).backgroundColor).toBe(
       'rgba(0, 0, 0, 0)',
     );
@@ -34,6 +44,7 @@ describe('the favourite star', () => {
 
     await expect.element(button).toHaveAttribute('aria-pressed', 'true');
     expect(getComputedStyle(star).fill).not.toBe('none');
+    await unfilled(button);
     expect(getComputedStyle(button.element()).backgroundColor).toBe(
       'rgba(0, 0, 0, 0)',
     );
