@@ -12,6 +12,7 @@ refusal. Name the route and the setting key, never a function or a file.
 ### Fixed
 
 - A spool takes a weight left above the filament its package names, as cloud Connect allows. Before, Add material and Edit spool refused a 500 g spool that held 513 g, and `POST /spools` and `PATCH /spools/{id}` answered it as invalid. A weight is still refused above 100 kg.
+- A favourite material shows a solid orange star, and any other an outline star, on a button with no fill of its own. Before, a favourite filled the whole button in the list and on the material's page.
 
 ## 0.3.4 - 2026-12-10
 

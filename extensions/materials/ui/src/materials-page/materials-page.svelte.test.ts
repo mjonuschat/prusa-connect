@@ -382,6 +382,11 @@ describe('the materials page', () => {
     await expect.element(star).toHaveAttribute('aria-pressed', 'false');
     await star.click();
     await expect.element(star).toHaveAttribute('aria-pressed', 'true');
+    // A favourite is a solid star (favourite-star.svelte.test.ts holds that
+    // the button has no fill).
+    expect(getComputedStyle(star.getByTestId('star').element()).fill).not.toBe(
+      'none',
+    );
     expect(
       stub.calls.some(
         (c) => c.url.endsWith('/favourites/a') && c.method === 'PUT',
