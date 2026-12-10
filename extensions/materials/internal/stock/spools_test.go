@@ -75,7 +75,8 @@ func TestAddingRefusesABadDraft(t *testing.T) {
 			s, ctx := newStore(t, engine), context.Background()
 			ok := SpoolDraft{MaterialUUID: "m-a", RemainingWeightG: 1, Condition: "new"}
 			neg := -1.0
-			badCond, badWeight, heavy, heavyFull := ok, ok, ok, ok
+			badCond, badWeight, heavy, heavyFull, lightFull := ok, ok, ok, ok, ok
+			lightFull.FullWeightG, lightFull.EmptyWeightG, lightFull.RemainingWeightG = new(100.0), new(500.0), 0
 			badCond.Condition, badWeight.RemainingWeightG = "x", neg
 			heavy.RemainingWeightG, heavyFull.FullWeightG = 1e308, new(MaxWeightG+1.0)
 
@@ -84,7 +85,7 @@ func TestAddingRefusesABadDraft(t *testing.T) {
 				q int
 			}{
 				"zero": {ok, 0}, "101": {ok, 101}, "condition": {badCond, 1}, "negative": {badWeight, 1},
-				"over 100 kg": {heavy, 1}, "full over 100 kg": {heavyFull, 1},
+				"over 100 kg": {heavy, 1}, "full over 100 kg": {heavyFull, 1}, "full under empty": {lightFull, 1},
 			} {
 				if _, err := s.AddSpools(ctx, "a", c.d, c.q, 1000); !errors.Is(err, ErrInvalid) {
 					t.Errorf("%s: want ErrInvalid, got %v", name, err)
