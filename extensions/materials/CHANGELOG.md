@@ -141,7 +141,7 @@ refusal. Name the route and the setting key, never a function or a file.
 
 - A printer page has a Tools tab: each tool or MMU slot with its material, its spool and the grams left, and Assign, Change, Unload and Unassign.
 - A spool can be put on a printer tool from its row on the material page. The rules apply: a printing printer refuses, and a printer that reports its material takes only a matching one.
-- A spool whose NFC tag a printer reads is added to stock, and a spool a person added can be merged into it.
+- A spool whose NFC tag a printer reads can be added to stock from the tool, and a spool a person added can be merged into it.
 - A printer removed from the server lets go of its tools, and the spools on them go back to stock.
 - A spool on a tool loses the filament the tool feeds, counted from the printer's odometer, or from the tag's grams while the printer reads it.
 - A spool can be archived with a reason and restored.
