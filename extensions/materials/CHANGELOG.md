@@ -9,6 +9,10 @@ refusal. Name the route and the setting key, never a function or a file.
 
 ## 0.3.5 - 2026-12-10
 
+### Added
+
+- The Materials list sorts by a click on the Name, Brand, Type, Spools or Weight left header, as the Jobs list does, and a second click reverses it. The Sort by menu shows the order a header picked, and it gains Brand Z–A, Type Z–A and Fewest spools for that. Material type is now Type A–Z.
+
 ### Fixed
 
 - A spool takes a weight left above the filament its package names, as cloud Connect allows. Before, Add material and Edit spool refused a 500 g spool that held 513 g, and `POST /spools` and `PATCH /spools/{id}` answered it as invalid. A weight is still refused above 100 kg.

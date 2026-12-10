@@ -192,7 +192,10 @@ describe('the materials page', () => {
     const stub = started(listing([row('a')]));
     await draw(stub);
     await expect.element(page.getByText('PLA a')).toBeInTheDocument();
-    await page.getByRole('button', { name: 'Type' }).click();
+    await page
+      .getByTestId('filters')
+      .getByRole('button', { name: 'Type' })
+      .click();
     await page.getByRole('button', { name: 'PETG', exact: true }).click();
     await expect
       .poll(() => lastList(stub).searchParams.get('type'))
@@ -204,12 +207,16 @@ describe('the materials page', () => {
       .poll(() => lastList(stub).searchParams.get('class'))
       .toBe('SLA');
     expect(lastList(stub).searchParams.get('type')).toBe(null);
-    expect(page.getByRole('button', { name: 'Type' }).query()).toBe(null);
+    expect(
+      page.getByTestId('filters').getByRole('button', { name: 'Type' }).query(),
+    ).toBe(null);
 
     await page.getByRole('button', { name: /Printing technology/ }).click();
     await page.getByRole('button', { name: 'All', exact: true }).click();
     await expect
-      .element(page.getByRole('button', { name: 'Type' }))
+      .element(
+        page.getByTestId('filters').getByRole('button', { name: 'Type' }),
+      )
       .toBeInTheDocument();
   });
 
@@ -223,6 +230,36 @@ describe('the materials page', () => {
       .poll(() => lastList(stub).searchParams.get('order'))
       .toBe('weight');
     expect(lastList(stub).searchParams.get('desc')).toBe('true');
+  });
+
+  it('sorts by a column header, and the menu shows the order it picked', async () => {
+    const stub = started(listing([row('a')]));
+    await draw(stub);
+    const header = page.getByRole('columnheader', { name: 'Brand' });
+    const menu = page.getByRole('combobox', { name: 'Sort by' });
+    await expect.element(header).toHaveAttribute('aria-sort', 'none');
+
+    await header.getByRole('button', { name: 'Brand' }).click();
+    await expect
+      .poll(() => lastList(stub).searchParams.get('order'))
+      .toBe('brand');
+    expect(lastList(stub).searchParams.get('desc')).toBe(null);
+    await expect.element(header).toHaveAttribute('aria-sort', 'ascending');
+    await expect.element(menu).toHaveTextContent('Brand A–Z');
+
+    await header.getByRole('button', { name: 'Brand' }).click();
+    await expect
+      .poll(() => lastList(stub).searchParams.get('desc'))
+      .toBe('true');
+    await expect.element(header).toHaveAttribute('aria-sort', 'descending');
+    await expect.element(menu).toHaveTextContent('Brand Z–A');
+
+    await menu.click();
+    await page.getByRole('option', { name: 'Most in stock' }).click();
+    await expect
+      .element(page.getByRole('columnheader', { name: 'Weight left' }))
+      .toHaveAttribute('aria-sort', 'descending');
+    await expect.element(header).toHaveAttribute('aria-sort', 'none');
   });
 
   it('opens the material from anywhere on its row, past its own controls', async () => {
@@ -418,7 +455,10 @@ describe('the materials page', () => {
     await draw(stub);
     await expect.element(page.getByText('PLA a')).toBeInTheDocument();
     const pick = async (facet: string, typed: string, label: string) => {
-      await page.getByRole('button', { name: facet }).click();
+      await page
+        .getByTestId('filters')
+        .getByRole('button', { name: facet })
+        .click();
       await page
         .getByLabelText(`${facet} options`)
         .getByPlaceholder('Search…')
