@@ -11,12 +11,12 @@ refusal. Name the route and the setting key, never a function or a file.
 
 ### Added
 
-- The Materials list sorts by a click on the Name, Brand, Type, Spools or Weight left header, as the Jobs list does, and a second click reverses it. The Sort by menu shows the order a header picked, and it gains Brand Z–A, Type Z–A and Fewest spools for that. Material type is now Type A–Z.
+- The Materials list sorts by a click on the Name, Brand, Type, Spools or Weight left header, as the Jobs list does, and a second click reverses it. The Sort by menu shows the order a header picked, and gains Brand Z–A, Type Z–A and Fewest spools, with Material type renamed Type A–Z.
 
 ### Fixed
 
 - A spool takes a weight left above the filament its package names, up to 100 kg, as cloud Connect allows. Before, Add material, Edit spool, `POST /spools` and `PATCH /spools/{id}` refused a 500 g spool that held 513 g.
-- An empty Materials list sorted by a column or the Sort by menu shows the invitation to add a material, not "Nothing matches" with a Clear that cannot clear the order.
+- An empty Materials list with only an order set invites a person to add a material. Before, it showed "Nothing matches", and Clear could not clear the order.
 - A favourite material shows a solid orange star, and any other an outline star, on a button with no fill of its own. Before, a favourite filled the whole button in the list and on the material's page.
 
 ## 0.3.4 - 2026-12-10
