@@ -438,6 +438,73 @@ func TestAnUnknownNFCSpoolIsShownNotAdded(t *testing.T) {
 	}
 }
 
+// A spool a person put on a tool that reads a tag no spool carries stays
+// there while the printer reports the same tag, whatever material the tag
+// reports. A tag whose own values change is another spool.
+func TestAHandMadeSpoolStaysOnAnUnknownTag(t *testing.T) {
+	// tag is what a real tag reports: an instance, a material, a type and a colour.
+	tag := map[string]any{
+		connectorapi.MaterialUUID: "11111111-1111-4111-8111-111111111111",
+		connectorapi.MaterialType: "PLA", connectorapi.MaterialColor: "#ff0000ff",
+	}
+	reading := func(values map[string]any) deviceapi.Device {
+		d := printer("p1", map[connectorapi.ToolID]tool{"0": pla("tag-nobody-added")})
+		for path, v := range values {
+			d.State[connectorapi.ToolPath("0", path)] = encode(v)
+		}
+
+		return d
+	}
+
+	recoloured := maps.Clone(tag)
+	recoloured[connectorapi.MaterialColor] = "#00ff00ff"
+
+	for _, c := range []struct {
+		name         string
+		abbreviation string
+		first, next  map[string]any
+		stays        bool
+	}{
+		{"the tag reports only its instance", "PLA", nil, nil, true},
+		{"the tag reports another material and colour", "PLA", tag, tag, true},
+		{"a PLA+ spool on a tag that reports PLA", "PLA+", tag, tag, true},
+		{"the tag's own colour changes", "PLA", tag, recoloured, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := follow(t, reading(c.first))
+			w.start(t)
+
+			m, err := w.store.CreateCustom(w.ctx, "alice", stock.MaterialFields{
+				Name: "Matte", Class: "FFF", Type: "PLA", Abbreviation: c.abbreviation, ColorRGBA: "#000000ff",
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			added, err := w.store.AddSpools(w.ctx, "alice",
+				stock.SpoolDraft{MaterialUUID: m.UUID, RemainingWeightG: 1000}, 1, 10)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if _, err = w.store.Assign(w.ctx, "alice", stock.Assignment{
+				DeviceID: "p1", ToolID: "0", SpoolID: &added[0].ID, By: stock.ByPerson,
+			}); err != nil {
+				t.Fatal(err)
+			}
+
+			w.fleet.set(reading(c.next))
+			w.bus.send(t, busapi.Window{Resync: true})
+
+			got := w.assignments(t, "p1")["0"]
+			kept := got.By == stock.ByPerson && got.SpoolID != nil && *got.SpoolID == added[0].ID
+			if kept != c.stays {
+				t.Fatalf("after the next report the tool holds %+v, want the hand-made spool kept: %v", got, c.stays)
+			}
+		})
+	}
+}
+
 func TestAnNFCReportMovesTheSpool(t *testing.T) {
 	w := follow(t)
 	s := w.spool(t)

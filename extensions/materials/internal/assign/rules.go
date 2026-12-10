@@ -57,7 +57,8 @@ const (
 	ReportedLoaded Reason = "reported-loaded"
 	// ReportedEmpty is a reporting tool with nothing loaded.
 	ReportedEmpty Reason = "reported-empty"
-	// ReadOffTag is a tool whose spool the printer read off its NFC tag.
+	// ReadOffTag is a tool that read the NFC tag of a spool in stock, or a
+	// tag read during the load a choice waited for.
 	ReadOffTag Reason = "nfc"
 	// LoadInterrupted means a pending load lost its reporting tool or stopped.
 	LoadInterrupted Reason = "load-interrupted"
@@ -85,6 +86,9 @@ type Tool struct {
 	Reported *string
 	// FromNFC is true when the printer read the tool's spool off its NFC tag.
 	FromNFC bool
+	// TagSpool is the spool in stock that carries the tag the tool read, nil
+	// for none. ToolOf cannot know it, so the caller looks it up.
+	TagSpool *int64
 }
 
 // HoldsMaterial is true for a tool that takes a material: one the printer
@@ -105,9 +109,11 @@ func ToolOf(t connectorapi.Tool) Tool {
 	}
 }
 
-// Candidate is the material a person wants to assign.
+// Candidate is the material a person wants to assign, and the spool, nil
+// for a material alone.
 type Candidate struct {
 	Abbreviation, Type string
+	Spool              *int64
 }
 
 // aliases are groups of materials a printer reports by one name: it
@@ -173,14 +179,16 @@ func refusedState(s State, t Tool) Reason {
 	return WhileBusy
 }
 
-// MayAssign says whether a person may put candidate on the tool.
+// MayAssign says whether a person may put candidate on the tool. A tool that
+// read an NFC tag takes a matching material or spool too, as cloud Connect
+// does: a spool a person added carries another uuid than its tag. A tag that
+// a spool in stock carries names that spool, and the follower puts it back.
 func MayAssign(s State, t Tool, c Candidate) Reason {
 	if r := refusedState(s, t); r != Allowed {
 		return r
 	}
 
-	// A material read off an NFC tag is not changed by hand.
-	if t.FromNFC {
+	if t.TagSpool != nil && (c.Spool == nil || *c.Spool != *t.TagSpool) {
 		return ReadOffTag
 	}
 
@@ -197,6 +205,21 @@ func MayAssign(s State, t Tool, c Candidate) Reason {
 	}
 
 	return ReportedLoaded
+}
+
+// MayChoose says whether a choice a person made during a load may go on the
+// tool once the load finished. The tag the load read names the spool, so a
+// tool that read one keeps it.
+func MayChoose(s State, t Tool, c Candidate) Reason {
+	if r := refusedState(s, t); r != Allowed {
+		return r
+	}
+
+	if t.FromNFC {
+		return ReadOffTag
+	}
+
+	return MayAssign(s, t, c)
 }
 
 // MayUnassign says whether a person may take the material off the tool. On a

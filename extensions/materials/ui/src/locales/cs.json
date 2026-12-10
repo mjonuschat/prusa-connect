@@ -419,7 +419,7 @@
   "materials.printer.state": "Materiál nelze změnit ve stavu tiskárny {state}",
   "materials.printer.reportedEmpty": "Před přiřazením materiálu zaveď do tiskárny cívku",
   "materials.printer.mismatch": "Materiál neodpovídá materiálu, který tiskárna hlásí ({reported}). Vyber materiál {reported}, nebo nejdřív vysuň filament.",
-  "materials.printer.nfc": "Materiál přečtený z NFC štítku cívky nelze změnit",
+  "materials.printer.nfc": "Tiskárna přečetla NFC štítek cívky, proto na nástroji zůstává tato cívka",
   "materials.printer.assignTo": "Přiřadit materiál k nástroji {tool}",
   "materials.printer.readingSpools": "Načítám cívky",
   "materials.printer.spool": "Cívka #{id}",

@@ -1265,6 +1265,60 @@ func TestMergeKeepsTheNFCIdentity(t *testing.T) {
 	}
 }
 
+// A tool whose spool the printer read off an NFC tag takes a spool a person
+// added when its material matches, as cloud Connect does. Before, the
+// tool refused it with nfc.
+func TestAHandMadeSpoolGoesOnATaggedTool(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness(t, nil)
+	h.fleet["d1"] = tagged("d1", "PLA", connectorapi.ReportedMaterial{InstanceUUID: "tag-new"})
+	h.fleet["d2"] = tagged("d2", "PETG", connectorapi.ReportedMaterial{InstanceUUID: "tag-other"})
+
+	m, err := h.store.CreateCustom(context.Background(), "user:alice", stock.MaterialFields{
+		Name: "Matte Black", Class: "FFF", Type: "PLA", Abbreviation: "PLA",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, added := h.send(t, "user:alice", http.MethodPost, "/spools",
+		fmt.Sprintf(`{"material_uuid":%q,"quantity":2}`, m.UUID))
+	ids := added["ids"].([]any)
+
+	status, answer := h.send(t, "user:alice", http.MethodPut, "/printers/d1/tools/0",
+		fmt.Sprintf(`{"spool_id":%v}`, ids[0]))
+	if status != http.StatusOK {
+		t.Fatalf("assigning a spool of the tag's material answered %d %v", status, answer)
+	}
+
+	if stored := h.mustAssignments(t, "d1"); len(stored) != 1 || stored[0].By != stock.ByPerson ||
+		stored[0].SpoolID == nil || float64(*stored[0].SpoolID) != ids[0] {
+		t.Errorf("the tool holds %+v, want the hand-made spool", stored)
+	}
+
+	// A tag a spool in stock carries keeps that spool on the tool.
+	h.fleet["d3"] = tagged("d3", "PLA", connectorapi.ReportedMaterial{InstanceUUID: "tag-known"})
+	if status, answer = h.send(t, "user:alice", http.MethodPost, "/printers/d3/tools/0/spool", ""); status !=
+		http.StatusOK {
+		t.Fatalf("adding the tagged spool answered %d %v", status, answer)
+	}
+
+	status, answer = h.send(t, "user:alice", http.MethodPut, "/printers/d3/tools/0",
+		fmt.Sprintf(`{"spool_id":%v}`, ids[1]))
+	if params, _ := answer["params"].(map[string]any); status != http.StatusConflict || params["reason"] != "nfc" {
+		t.Errorf("assigning another spool over a known tag answered %d %v", status, answer)
+	}
+
+	// A material the tag does not report is still refused.
+	status, answer = h.send(t, "user:alice", http.MethodPut, "/printers/d2/tools/0",
+		fmt.Sprintf(`{"spool_id":%v}`, ids[1]))
+	if params, _ := answer["params"].(map[string]any); status != http.StatusConflict ||
+		params["reason"] != "reported-loaded" {
+		t.Errorf("assigning a spool of another material answered %d %v", status, answer)
+	}
+}
+
 // mustAssignments answers what is on each tool of one printer.
 func (h harness) mustAssignments(t *testing.T, device string) []stock.Assignment {
 	t.Helper()

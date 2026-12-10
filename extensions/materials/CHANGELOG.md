@@ -7,6 +7,15 @@ Write the entry in the same change as the code. One bullet per behaviour a
 person outside this repository can observe: a route, a setting, a screen, a
 refusal. Name the route and the setting key, never a function or a file.
 
+## 0.3.4 - 2026-12-10
+
+### Fixed
+
+- A tool that read an NFC tag that no spool in stock carries accepts a material or a spool of the material it reports, as cloud Connect does. Before, `PUT /printers/{device}/tools/{tool}` refused it with the reason `nfc`. So a spool a person added could not go on the tool, and the filament the printer fed was not taken off it.
+- Such a spool stays on the tool while the printer reports the same tag with the same values. A spool of another material is still refused with `reported-loaded`.
+- A tool that read the tag of a spool in stock still refuses another spool or a material with `nfc`. A printer report puts the spool that carries the tag back on a tool that holds another spool.
+- The reason `nfc` now reads "The printer read the spool's NFC tag, so the tool keeps that spool". A choice made during a load still keeps the spool whose tag the printer read in that load.
+
 ## 0.3.3 - 2026-12-09
 
 ### Added

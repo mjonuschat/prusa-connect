@@ -1141,7 +1141,9 @@ describe('the material section', () => {
       .toBeInTheDocument();
     await expect
       .element(
-        page.getByText('Cannot change a material read from the spool NFC tag'),
+        page.getByText(
+          "The printer read the spool's NFC tag, so the tool keeps that spool",
+        ),
       )
       .toBeInTheDocument();
     await expect

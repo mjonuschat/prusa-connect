@@ -222,9 +222,15 @@ connected, offers Unassign instead. The module applies these rules:
   Another custom name puts the printer's material on the tool, because the
   filament changed while the module did not see the tool empty.
 - A tool that reports itself empty refuses an assignment.
-- A tool whose spool the printer read off an NFC tag refuses an assignment.
-  A person may still unassign it.
-- An offline printer accepts a change, because its report may be old.
+- A tool that read an NFC tag that no spool in stock carries accepts a
+  material or a spool by the rule above, as cloud Connect does. It stays on
+  the tool while the printer reports the same tag with the same values.
+- A tool that read the NFC tag of a spool in stock refuses any other spool
+  or material with `nfc`, because the tag names that spool. A person may
+  still unassign it.
+- An offline printer accepts a change, because its report may be old. A
+  tool whose last report named the tag of a spool in stock still refuses
+  with `nfc`, and the next report would put that spool back anyway.
 
 `GET /printers/{device}/tools` says why a change would be refused, and the
 tab shows that reason behind an info mark beside the disabled buttons.

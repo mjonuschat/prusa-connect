@@ -419,7 +419,7 @@
   "materials.printer.state": "Material cannot be changed in printer state {state}",
   "materials.printer.reportedEmpty": "Load a spool on the printer before assigning a material",
   "materials.printer.mismatch": "The material does not match the material the printer reports ({reported}). Pick a {reported} material, or unload the filament first.",
-  "materials.printer.nfc": "Cannot change a material read from the spool NFC tag",
+  "materials.printer.nfc": "The printer read the spool's NFC tag, so the tool keeps that spool",
   "materials.printer.assignTo": "Assign a material to {tool}",
   "materials.printer.readingSpools": "Reading the spools",
   "materials.printer.spool": "Spool #{id}",

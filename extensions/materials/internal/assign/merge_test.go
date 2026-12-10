@@ -198,6 +198,10 @@ func TestMergeTakesASpoolTheTagNames(t *testing.T) {
 	}{
 		{"the tag names the spool on the tool", person(&onTool), &onTool, Outcome{Keep: true}},
 		{"the tag names another spool", person(&onTool), &other, Outcome{Replace: true}},
+		{"the tag the person saw names another spool", &stock.Assignment{
+			By: stock.ByPerson, Abbreviation: "PLA", SpoolID: &onTool,
+			Reported: lastReport(t, connectorapi.ReportedMaterial{InstanceUUID: instance}),
+		}, &other, Outcome{Replace: true}},
 		{"a known tag on a tool with no spool", person(nil), &other, Outcome{Replace: true}},
 		{"an unknown tag on a tool with no spool", person(nil), nil, Outcome{Keep: true}},
 		{"a known tag on a bare tool", nil, &other, Outcome{Replace: true}},

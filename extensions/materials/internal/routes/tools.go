@@ -191,7 +191,12 @@ func (s *server) tools(w http.ResponseWriter, r *http.Request, by string) {
 			continue
 		}
 
-		rules := assign.ToolOf(*tool)
+		rules, rulesErr := s.rulesOf(r.Context(), *tool)
+		if rulesErr != nil {
+			refused(w, r, rulesErr, InvalidQuery)
+
+			return
+		}
 		// The tool's own reason. A material the report does not match is
 		// refused when it is picked.
 		candidate := assign.Candidate{}
@@ -478,6 +483,13 @@ func (s *server) assign(w http.ResponseWriter, r *http.Request, by string, p pri
 		return
 	}
 
+	rules, err := s.rulesOf(r.Context(), tool)
+	if err != nil {
+		refused(w, r, err, InvalidQuery)
+
+		return
+	}
+
 	a, err := s.store.AssignIf(r.Context(), by, stock.Assignment{
 		DeviceID: p.ID, ToolID: string(tool.ID), MaterialUUID: body.MaterialUUID, SpoolID: body.SpoolID,
 		By: stock.ByPerson,
@@ -493,8 +505,8 @@ func (s *server) assign(w http.ResponseWriter, r *http.Request, by string, p pri
 
 		if reason := assign.MayAssign(
 			assign.StateOf(p.Connected, p.State),
-			assign.ToolOf(tool),
-			assign.Candidate{Abbreviation: a.Abbreviation, Type: a.Type},
+			rules,
+			assign.Candidate{Abbreviation: a.Abbreviation, Type: a.Type, Spool: a.SpoolID},
 		); reason != assign.Allowed {
 			return refusalError(reason)
 		}
@@ -529,6 +541,26 @@ func (s *server) assign(w http.ResponseWriter, r *http.Request, by string, p pri
 	}
 
 	answer(w, http.StatusOK, a)
+}
+
+// rulesOf reads what the rules need of one tool, with the spool in stock that
+// carries the tag the tool read.
+func (s *server) rulesOf(ctx context.Context, tool connectorapi.Tool) (assign.Tool, error) {
+	rules := assign.ToolOf(tool)
+	if !rules.FromNFC {
+		return rules, nil
+	}
+
+	id, ok, err := s.store.SpoolByUUID(ctx, tool.Reported.InstanceUUID)
+	if err != nil {
+		return rules, fmt.Errorf("find the spool that carries the tag: %w", err)
+	}
+
+	if ok {
+		rules.TagSpool = &id
+	}
+
+	return rules, nil
 }
 
 // unassign takes the person's assignment off a tool.

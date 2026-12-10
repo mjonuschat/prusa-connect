@@ -987,7 +987,7 @@ export interface components {
             gone: boolean;
         };
         /**
-         * @description Why the change is refused, empty when it is allowed: printing, busy (which also covers a state the rules do not trust, such as ATTENTION), reported-loaded, reported-empty, nfc and load-interrupted. A choice made during a load can also be discarded with not-loaded (the tool never reported itself empty during the load, such as a filament change cancelled before the unload), spool-on-another-tool, spool-archived or not-found (the material or the spool was deleted).
+         * @description Why the change is refused, empty when it is allowed: printing, busy (which also covers a state the rules do not trust, such as ATTENTION), reported-loaded, reported-empty, nfc (the tool read the NFC tag of a spool in stock, and that spool stays on the tool) and load-interrupted. A choice made during a load can also be discarded with nfc (the printer read a spool's NFC tag during that load), not-loaded (the tool never reported itself empty during the load, such as a filament change cancelled before the unload), spool-on-another-tool, spool-archived or not-found (the material or the spool was deleted).
          * @enum {string}
          */
         Reason: "" | "printing" | "busy" | "reported-loaded" | "reported-empty" | "nfc" | "load-interrupted" | "not-loaded" | "spool-on-another-tool" | "spool-archived" | "not-found";

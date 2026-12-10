@@ -155,7 +155,7 @@ func (p Printer) AfterLoad(id connectorapi.ToolID, loadID string, c assign.Candi
 	case !p.Load.Finished:
 		return assign.WhileBusy
 	}
-	reason := assign.MayAssign(assign.StateOf(p.Connected, p.State), assign.ToolOf(*t), c)
+	reason := assign.MayChoose(assign.StateOf(p.Connected, p.State), assign.ToolOf(*t), c)
 	if reason == assign.Allowed && !p.Load.Emptied(id) && t.Type != connectorapi.ToolTypeFeederSlot {
 		return assign.NotLoaded
 	}
