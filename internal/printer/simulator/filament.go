@@ -70,15 +70,14 @@ var (
 	// feeder and not a slot, or a printer that does not speak the tree shape.
 	ErrNoSuchTool = errors.New("the printer has no such tool that holds filament")
 	// ErrNoTagReader is a tagged spool on a printer that has no NFC reader for
-	// that tool. Only the Core One and Core One L have one, and not with an
-	// MMU enabled.
+	// that tool. Only the Core One has one here, and not with an MMU enabled.
 	ErrNoTagReader = errors.New("the printer cannot read a tag in this tool")
 )
 
 // tagReaderModels are the models built with HAS_ANFC (ProjectOptions.cmake).
 //
 //nolint:gochecknoglobals // a fixed list, read-only.
-var tagReaderModels = []string{"COREONE", "COREONEL"}
+var tagReaderModels = []string{"COREONE"}
 
 // preset is a filament the firmware knows by name, with the temperatures it
 // reports for it (src/common/filament_presets.cpp).
@@ -265,7 +264,13 @@ func (p *Printer) Spool(tool string) (spool Spool, ok bool) {
 		return Spool{}, false
 	}
 
-	return f.spool, true
+	spool = f.spool
+	if spool.Tag != nil {
+		tag := *spool.Tag
+		spool.Tag = &tag
+	}
+
+	return spool, true
 }
 
 // treeMaterial is the material_package_instance of one tool, nil for a tool

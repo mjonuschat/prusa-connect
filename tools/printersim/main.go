@@ -138,7 +138,7 @@ func parse() options {
 	flag.BoolVar(&opts.list, "models", false, "list the models the capability profiles cover and exit")
 	flag.BoolVar(&opts.tagged, "tagged", false,
 		"report tools in the tree shape of firmware 8 and load a spool with an OpenPrintTag in tool 0, "+
-			"as a printer with an NFC reader does. Needs -model COREONE or COREONEL")
+			"as a printer with an NFC reader does. Needs -model COREONE")
 	flag.Parse()
 
 	return opts

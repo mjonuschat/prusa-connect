@@ -259,7 +259,9 @@ func (p *Printer) telemetryFields() map[string]any {
 		if !heating {
 			fields["temp_nozzle"] = target
 		}
+	}
 
+	if p.filamentOp != nil {
 		fields["command_id"] = p.filamentOp.id
 	}
 

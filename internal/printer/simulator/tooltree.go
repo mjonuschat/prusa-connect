@@ -7,9 +7,8 @@ import (
 // What a simulated printer says about its tools in the tree shape of the
 // public Prusa architecture
 // (https://specs.prusa3d.tech/architecture/#/printer_configuration, printer
-// configuration and printer telemetry). The shipping firmware sends the
-// numbered shape in tools.go; this is the shape a firmware that speaks the
-// architecture sends, so a driver's reading of it can be driven end to end.
+// configuration and printer telemetry). Buddy firmware 8.0.0 and later sends
+// this shape; older firmware sends the numbered shape in tools.go.
 
 // treeHead is one head and the slots of the feeder on it, if any.
 type treeHead struct {

@@ -273,3 +273,61 @@ func TestM701StartsOnlyWhereTheFirmwareLoads(t *testing.T) {
 		t.Error("M701 started a load on a printer of the numbered shape")
 	}
 }
+
+// On an MMU, M702 unloads the slot T names, else slot 0. Another head's load
+// still names its G frame in telemetry.
+func TestM702UnloadsTheSlotTNames(t *testing.T) {
+	t.Parallel()
+
+	for line, want := range map[string]string{"M702 T3 W2": "0.3", "M702 W2": "0.0"} {
+		p := newTreePrinter(t, "MK4S", true)
+		if !p.beginFilament(5, []byte(line)) || p.filamentOp.tool != want {
+			t.Errorf("%s started %+v, want an unload of slot %s", line, p.filamentOp, want)
+		}
+
+		p.mu.Lock()
+		id := p.telemetryFields()["command_id"]
+		p.mu.Unlock()
+
+		if id != uint32(5) {
+			t.Errorf("while %s runs command_id is %v, want 5", line, id)
+		}
+	}
+}
+
+// During a print on an MMU, the odometer that moves is the slot the progress
+// has reached: at half of five slots, slot 2.
+func TestAPrintOnAnMMUFeedsTheSlotItHasReached(t *testing.T) {
+	t.Parallel()
+
+	p := newTreePrinter(t, "MK4S", true)
+	p.feed(40, 50)
+
+	for _, id := range []string{"0.0", "0.1", "0.2", "0.3", "0.4"} {
+		want := 0.0
+		if id == "0.2" {
+			want = 10 * odometerMMPerPercent
+		}
+
+		if got := p.filamentOf(id).odometerE; got != want {
+			t.Errorf("slot %s fed %v mm, want %v", id, got, want)
+		}
+	}
+}
+
+// A spool read back is a copy: changing its tag does not change the printer.
+func TestSpoolReturnsACopyOfTheTag(t *testing.T) {
+	t.Parallel()
+
+	p := newTreePrinter(t, "COREONE", false)
+	if err := p.LoadSpool("0", Spool{Material: "PLA", Tag: demoTag()}); err != nil {
+		t.Fatal(err)
+	}
+
+	spool, _ := p.Spool("0")
+	spool.Tag.ConsumedWeight = 900
+
+	if again, _ := p.Spool("0"); again.Tag.ConsumedWeight != 100 {
+		t.Errorf("the printer's tag now has %v g used, want 100", again.Tag.ConsumedWeight)
+	}
+}
