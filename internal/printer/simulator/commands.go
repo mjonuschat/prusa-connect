@@ -383,6 +383,12 @@ func (p *Printer) dispatch(ctx context.Context, conn *websocket.Conn, id uint32,
 		if !p.createFolder(pathArgument(command.Kwargs)) {
 			return p.reject(conn, id, ReasonFileExists)
 		}
+
+		// The firmware's answer is the FILE_CHANGED, with no FINISHED.
+		return p.send(conn, event{
+			Event: eventFileChanged, CommandID: &id, State: p.State(),
+			Data: p.createdFolderData(pathArgument(command.Kwargs)),
+		})
 	case "DELETE_FILE":
 		if !p.removeEntry(pathArgument(command.Kwargs), false) {
 			return p.reject(conn, id, ReasonFileNotFound)

@@ -174,18 +174,37 @@ func (p *Printer) AddFileFromLink(file File) bool {
 // connected it changes nothing and reports false, as it does for a file it
 // cannot delete.
 func (p *Printer) DeleteFileFromLink(path string) bool {
+	return p.deleteFromLink(path, false)
+}
+
+// DeleteFolderFromLink is DeleteFileFromLink for a folder and everything in it.
+func (p *Printer) DeleteFolderFromLink(path string) bool {
+	return p.deleteFromLink(path, true)
+}
+
+func (p *Printer) deleteFromLink(path string, folder bool) bool {
 	p.mu.Lock()
 	conn := p.conn
 	p.mu.Unlock()
 
-	if conn == nil || !p.removeEntry(path, false) {
+	if conn == nil || !p.removeEntry(path, folder) {
 		return false
 	}
 
-	data := map[string]any{
-		"old_path": path,
-		"file":     map[string]any{"name": baseName(path), "type": nodePrintFile},
+	nodeType := nodePrintFile
+	if folder {
+		nodeType = nodeFolder
 	}
+
+	data := p.fileChangedData("old_path", path, map[string]any{"name": baseName(path), "type": nodeType})
+
+	return p.send(conn, event{Event: eventFileChanged, State: p.State(), Data: data}) == nil
+}
+
+// fileChangedData is the data of a FILE_CHANGED naming path under key, with
+// the USB drive's free space while one is in.
+func (p *Printer) fileChangedData(key, path string, file map[string]any) map[string]any {
+	data := map[string]any{key: path, "file": file}
 
 	p.mu.Lock()
 	for _, device := range p.storages {
@@ -195,7 +214,20 @@ func (p *Printer) DeleteFileFromLink(path string) bool {
 	}
 	p.mu.Unlock()
 
-	return p.send(conn, event{Event: eventFileChanged, State: p.State(), Data: data}) == nil
+	return data
+}
+
+// createdFolderData is the FILE_CHANGED the firmware answers CREATE_FOLDER
+// with: the new folder by its short file name path (for example /usb/NEWFOL~1)
+// and its long name.
+func (p *Printer) createdFolderData(path string) map[string]any {
+	p.mu.Lock()
+	path = p.resolveLocked(path)
+	p.mu.Unlock()
+
+	return p.fileChangedData("new_path", shortPath(path), map[string]any{
+		"name": baseName(path), "type": nodeFolder, "size": 0, "m_timestamp": defaultModified,
+	})
 }
 
 // holdsLocked reports whether the storage holds an entry at a path, by either

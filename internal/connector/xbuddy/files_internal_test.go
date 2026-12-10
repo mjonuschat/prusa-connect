@@ -3,10 +3,12 @@ package xbuddy
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"reflect"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/prusa3d/prusa-connect/sdk/connectorapi"
 	"github.com/prusa3d/prusa-connect/sdk/fault"
@@ -587,5 +589,44 @@ func TestAFileInfoForOneFileCarriesItsShortName(t *testing.T) {
 		}
 	default:
 		t.Fatal("a FILE_INFO for one file reported no change")
+	}
+}
+
+// The firmware answers CREATE_FOLDER with a FILE_CHANGED and no FINISHED
+// (planner.cpp, CreateFolder). render.cpp names the new folder by its short
+// file name path (for example /usb/NEWFOL~1) and its long name. The frame
+// settles the command, and the change carries the short name a later delete
+// on the printer names the folder by.
+func TestTheFileChangedThatAnswersACreatedFolderCarriesItsShortName(t *testing.T) {
+	t.Parallel()
+
+	printer := standHostile(t)
+
+	answered := make(chan outcome, 1)
+
+	go func() {
+		err := printer.session.CreateFolder(t.Context(), "usb/New folder")
+		answered <- outcome{err: err}
+	}()
+
+	id := printer.takeFrame(t)
+	printer.text(t, fmt.Sprintf(`{"event":"FILE_CHANGED","command_id":%d,"state":"IDLE","data":`+
+		`{"free_space":1000,"new_path":"/usb/NEWFOL~1","file":{"size":0,"m_timestamp":1767225600,`+
+		`"type":"FOLDER","name":"New folder"}}}`, id))
+
+	if _, err := printer.await(t, answered); err != nil {
+		t.Fatalf("CreateFolder answered by a FILE_CHANGED: %v", err)
+	}
+
+	select {
+	case got := <-printer.session.FilesChanged():
+		want := connectorapi.File{
+			Path: "usb/NEWFOL~1", Name: "NEWFOL~1", DisplayName: "New folder", Folder: true, Modified: 1767225600,
+		}
+		if !reflect.DeepEqual(got, connectorapi.FileChange{File: want}) {
+			t.Errorf("the created folder read as %+v, want %+v", got, want)
+		}
+	case <-time.After(hostileBudget):
+		t.Fatal("the FILE_CHANGED that answered CREATE_FOLDER reported no change")
 	}
 }

@@ -342,7 +342,18 @@ func (d *devices) fileChanged(
 	case verb == connectorapi.VerbCreateFolder:
 		d.listings.invalidate(entry.id, at)
 		patch(func(listing httpapi.DeviceListing) httpapi.DeviceListing {
-			return withFile(listing, httpapi.DeviceFile{Path: at, Name: name, Folder: true})
+			row := httpapi.DeviceFile{Path: at, Name: name, Folder: true}
+
+			// The printer's FILE_CHANGED for this create can land first. A name
+			// already taken is refused, so a matching folder row is that report,
+			// with the short name, the long one and the time: it stays as it is.
+			if slices.ContainsFunc(listing.Items, func(item httpapi.DeviceFile) bool {
+				return item.Folder && sameEntry(item, row)
+			}) {
+				return listing
+			}
+
+			return withFile(listing, row)
 		})
 	case verb == verbSend:
 		file := fileOf(*landed)
@@ -352,7 +363,7 @@ func (d *devices) fileChanged(
 			file.Name = name
 		}
 
-		patch(func(listing httpapi.DeviceListing) httpapi.DeviceListing { return withFile(listing, file) })
+		patch(func(listing httpapi.DeviceListing) httpapi.DeviceListing { return withWritten(listing, file) })
 	default:
 		patch(func(listing httpapi.DeviceListing) httpapi.DeviceListing { return withoutFile(listing, at) })
 
@@ -472,7 +483,8 @@ func sameRow(a, b httpapi.DeviceFile) bool {
 	sameTime := a.Modified == nil && b.Modified == nil ||
 		a.Modified != nil && b.Modified != nil && a.Modified.Sub(*b.Modified).Abs() <= time.Second
 
-	return sameEntry(a, b) && a.Folder == b.Folder && a.ReadOnly == b.ReadOnly && a.Size == b.Size && sameTime
+	return sameEntry(a, b) && strings.EqualFold(a.Name, b.Name) && a.Folder == b.Folder &&
+		a.ReadOnly == b.ReadOnly && a.Size == b.Size && sameTime
 }
 
 // Thumbnail returns the picture a printer reads out of one print file on its
