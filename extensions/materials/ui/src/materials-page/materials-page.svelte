@@ -52,7 +52,8 @@
   let creatingCustom = $state(false);
   let adding = $state<{ material?: string | undefined } | undefined>(undefined);
 
-  const narrowed = $derived(Object.keys(list.query).length > 0);
+  // An order alone narrows nothing, so an empty sorted list still invites a spool.
+  const narrowed = $derived(list.filtered);
 
   type Column = NonNullable<ListQuery['order']>;
 

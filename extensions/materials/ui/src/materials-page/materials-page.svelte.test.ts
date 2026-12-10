@@ -431,6 +431,21 @@ describe('the materials page', () => {
     ).toBe(true);
   });
 
+  it('invites the first spool when only an order was kept', async () => {
+    const stub = started(listing([], { stock_g: 0, stock_spools: 0 }), {
+      routed: {
+        [`/api/v1/modules/${NS}/list-filters`]: [
+          { status: 200, body: { filters: { order: 'brand' } } },
+        ],
+      },
+    });
+    await draw(stub);
+    await expect.element(page.getByText('No spools yet')).toBeInTheDocument();
+    await expect
+      .element(page.getByText('Nothing matches'))
+      .not.toBeInTheDocument();
+  });
+
   it('invites the first spool when the module keeps none', async () => {
     const stub = started(listing([], { stock_g: 0, stock_spools: 0 }));
     await draw(stub);
