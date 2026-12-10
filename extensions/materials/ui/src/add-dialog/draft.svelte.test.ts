@@ -80,6 +80,8 @@ describe('the spool draft', () => {
     draft.remainingG = 1026;
     expect(draft.valid).toBe(true);
     expect(draft.body().remaining_weight_g).toBe(1026);
+    draft.remainingG = 100_001;
+    expect(draft.valid).toBe(false);
   });
 
   it('takes a quantity from 1 to 100', () => {
