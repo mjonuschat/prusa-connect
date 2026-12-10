@@ -84,7 +84,7 @@ export class SpoolDraftForm {
       weight(left) &&
       weight(this.fullWeightG) &&
       weight(this.emptyWeightG) &&
-      (net === undefined || (net >= 0 && left <= net))
+      (net === undefined || net >= 0)
     );
   }
 

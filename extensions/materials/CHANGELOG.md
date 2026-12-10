@@ -7,6 +7,12 @@ Write the entry in the same change as the code. One bullet per behaviour a
 person outside this repository can observe: a route, a setting, a screen, a
 refusal. Name the route and the setting key, never a function or a file.
 
+## 0.3.5 - 2026-12-10
+
+### Fixed
+
+- A spool takes a weight left above the filament its package names, as cloud Connect allows. Before, Add material and Edit spool refused a 500 g spool that held 513 g, and `POST /spools` and `PATCH /spools/{id}` answered it as invalid. A weight is still refused above 100 kg.
+
 ## 0.3.4 - 2026-12-10
 
 ### Fixed
