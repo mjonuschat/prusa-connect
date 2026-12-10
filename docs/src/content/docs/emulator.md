@@ -116,7 +116,7 @@ configuration, or choose that in the first run.
 | `-printing` | telemetry cadence while printing. Default 1 s |
 | `-print-time` | how long a print takes before it finishes. Default 5 minutes. `0` prints until it is stopped |
 | `-duration` | stop after this long. `0` runs until interrupted |
-| `-tagged` | load a spool with an OpenPrintTag in tool 0 of each printer. Needs `-model COREONE` or `COREONEL`. See [filament and spools](#filament-and-spools) |
+| `-tagged` | load a spool with an OpenPrintTag in tool 0 of each printer. Needs `-model COREONE`. See [filament and spools](#filament-and-spools) |
 | `-v` | log every session and every refusal |
 
 Ctrl+C stops the fleet. There are no PID files and no log files to clean up:
@@ -132,15 +132,14 @@ swap. A restart of the fleet puts the standard nozzle back.
 
 A printer started with `-tagged` reports its tools the way firmware 8.0 and
 later does, and holds a 1 kg spool of PLA whose OpenPrintTag it has read. An
-OpenPrintTag is the NFC tag on a Prusament spool. Only the Core One and the
-Core One L have a reader, and not while an MMU is on, so the flag needs one of
-those two models.
+OpenPrintTag is the NFC tag on a Prusament spool. The simulator gives a reader
+only to the Core One, and not while an MMU is on, so the flag needs that model.
 
 ```bash
 go run ./tools/printersim -url http://127.0.0.1:8080 -model COREONE -tagged
 ```
 
-Each printer has its own spool, with an id made from its serial number, so the
+Each printer has its own spool, with an id made from its serial number. The
 Materials extension shows the tag on the tool's tile and can add the spool to
 its stock. Start a print, and when it ends the spool has lost about 36 g.
 
@@ -165,9 +164,14 @@ for the whole time and sends `FINISHED` and a fresh `INFO` at the end. While a
 load or unload runs it refuses every other command, as the firmware does. On an
 MMU, `M701` loads only the slot that `P` names. Without `P` it does nothing.
 
-Not simulated: a tag the printer sees before the load (the firmware asks on its
-screen whether to use it), loads and unloads during a print, the nozzle held
-warm after a load, a restart that resets the odometer, tags on other heads.
+Not simulated:
+
+- a tag the printer sees before the load, which the firmware offers on its
+  screen
+- loads and unloads during a print
+- the nozzle held warm after a load
+- a restart that resets the odometer
+- tags on other heads
 
 ## The camera on each printer
 
